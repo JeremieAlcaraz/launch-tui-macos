@@ -33,10 +33,12 @@ type servicesLoadedMsg struct {
 }
 
 type logsLoadedMsg struct {
-	label  string
-	stdout []string
-	stderr []string
-	err    error
+	label     string
+	stdout    []string
+	stderr    []string
+	args      []string
+	sourceHint string
+	err       error
 }
 
 type liveTickMsg struct{}
@@ -57,6 +59,8 @@ type Model struct {
 	services      []launchd.Service
 	stdoutPreview    []string
 	stderrPreview    []string
+	programArgs      []string
+	sourceHint       string
 	logsErr          string
 	logsSnapshotFor  string
 	lastErr       error
@@ -65,6 +69,8 @@ type Model struct {
 	modalIsError  bool
 	modalTitle    string
 	modalMessage  string
+	confirmDelete bool
+	deleteTarget  launchd.Service
 	lastRefresh   time.Time
 	logsLoadedAt  time.Time
 	catalog     *launchd.Catalog
@@ -116,6 +122,9 @@ func (m Model) loadLogsCmd() tea.Cmd {
 			return logsLoadedMsg{label: label, err: err}
 		}
 
+		args, _ := launchd.ReadProgramArguments(service.PlistPath)
+		source := launchd.InferSourceFromArgs(args)
+
 		var outLines []string
 		if paths.Stdout != "" {
 			outLines, err = launchd.TailLines(paths.Stdout, 10)
@@ -136,7 +145,7 @@ func (m Model) loadLogsCmd() tea.Cmd {
 			errLines = []string{"stderr: no StandardErrorPath configured"}
 		}
 
-		return logsLoadedMsg{label: label, stdout: outLines, stderr: errLines}
+		return logsLoadedMsg{label: label, stdout: outLines, stderr: errLines, args: args, sourceHint: source}
 	}
 }
 
@@ -182,6 +191,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case logsLoadedMsg:
 		m.stdoutPreview = msg.stdout
 		m.stderrPreview = msg.stderr
+		m.programArgs = msg.args
+		m.sourceHint = msg.sourceHint
 		m.logsLoadedAt = time.Now()
 		m.logsSnapshotFor = msg.label
 		if msg.err != nil {
@@ -212,6 +223,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		if m.modalVisible {
+			if m.confirmDelete {
+				switch msg.String() {
+				case "y":
+					m.modalVisible = false
+					m.confirmDelete = false
+					return m, m.deletePlistCmd(m.deleteTarget)
+				case "n", "esc":
+					m.modalVisible = false
+					m.confirmDelete = false
+					return m, nil
+				}
+			}
 			switch msg.String() {
 			case "enter", "esc":
 				m.modalVisible = false
@@ -302,6 +325,20 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.performActionCmd(actionToggleEnable)
 		case "R":
 			return m, m.performActionCmd(actionRestart)
+		case "o":
+			return m, m.openEditorCmd()
+		case "d":
+			service, ok := m.selectedService()
+			if !ok {
+				return m, nil
+			}
+			m.modalVisible = true
+			m.modalIsError = false
+			m.confirmDelete = true
+			m.deleteTarget = service
+			m.modalTitle = "Move plist to Trash?"
+			m.modalMessage = fmt.Sprintf("%s\n\nThis will unload + disable the service and move its plist to ~/.Trash.\nPress y to confirm, n to cancel.", service.Label)
+			return m, nil
 		case "/":
 			m.searchMode = true
 			m.searchQuery = ""
@@ -492,11 +529,17 @@ func (m Model) renderDetailsPane(height int) string {
 
 	lastRunAt, lastRunStatus := m.computeLastRun(s)
 
+	source := m.sourceHint
+	if source == "" {
+		source = "-"
+	}
+
 	lines := []string{
 		m.styles.paneTitle.Render("Details"),
 		"",
 		fmt.Sprintf("Label     : %s", s.Label),
 		fmt.Sprintf("Type      : %s", s.Type),
+		fmt.Sprintf("Source    : %s", source),
 		fmt.Sprintf("Status    : %s %s", m.styles.statusCell(s.Status), s.Status),
 		fmt.Sprintf("PID       : %s", pid),
 		fmt.Sprintf("Last exit : %s", exit),
@@ -583,7 +626,7 @@ func (m Model) renderFooter() string {
 	}
 
 	line1 := fmt.Sprintf("Tab:%s  Items:%d  Sort:%s  Refresh:%s  fmt:%s  %s  %s", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, action, searchState)
-	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh  %s logs  %s live  %s help  %s quit",
+	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh  %s logs  %s live  %s open  %s delete  %s help  %s quit",
 		m.styles.actionKey.Render("j/k"),
 		m.styles.actionKey.Render("tab/shift+tab"),
 		m.styles.actionKey.Render("s"),
@@ -593,6 +636,8 @@ func (m Model) renderFooter() string {
 		m.styles.actionKey.Render("r"),
 		m.styles.actionKey.Render("v"),
 		m.styles.actionKey.Render("L"),
+		m.styles.actionKey.Render("o"),
+		m.styles.actionKey.Render("d"),
 		m.styles.actionKey.Render("?"),
 		m.styles.actionKey.Render("q"),
 	)

@@ -13,6 +13,11 @@ func TestReadLogPaths(t *testing.T) {
 <plist version="1.0"><dict>
 <key>StandardOutPath</key><string>/tmp/a.log</string>
 <key>StandardErrorPath</key><string>/tmp/b.log</string>
+<key>ProgramArguments</key>
+<array>
+  <string>/bin/echo</string>
+  <string>hello</string>
+</array>
 </dict></plist>`
 	if err := os.WriteFile(plist, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -24,6 +29,14 @@ func TestReadLogPaths(t *testing.T) {
 	}
 	if paths.Stdout != "/tmp/a.log" || paths.Stderr != "/tmp/b.log" {
 		t.Fatalf("unexpected log paths: %#v", paths)
+	}
+
+	args, err := ReadProgramArguments(plist)
+	if err != nil {
+		t.Fatalf("ReadProgramArguments failed: %v", err)
+	}
+	if len(args) != 2 || args[0] != "/bin/echo" || args[1] != "hello" {
+		t.Fatalf("unexpected args: %#v", args)
 	}
 }
 
