@@ -38,7 +38,7 @@ brews:
       owner: jeremiealcaraz
       name: homebrew-tap
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-    folder: Formula
+    directory: Formula
     homepage: "https://github.com/jeremiealcaraz/launch-tui-macos"
     description: "TUI to manage macOS LaunchAgents and LaunchDaemons"
     license: "MIT"
