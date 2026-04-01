@@ -48,6 +48,9 @@ func (m Model) performActionCmd(action serviceAction) tea.Cmd {
 			} else {
 				err = m.actions.Load(context.Background(), service)
 				msg = "Load"
+				if err == nil && service.Disabled {
+					msg = "Load (warning: service is disabled, press 'e' to enable)"
+				}
 			}
 		case actionToggleEnable:
 			if service.Disabled {
