@@ -14,7 +14,7 @@ func (m Model) renderModal() string {
 
 	title := m.styles.modalTitle.Render(m.modalTitle)
 	body := m.styles.modalBody.Render(m.decorateModalText(m.modalMessage))
-	hint := m.styles.muted.Render("") + m.styles.actionKey.Render("Enter") + m.styles.muted.Render("/") + m.styles.actionKey.Render("Esc") + m.styles.muted.Render(" pour fermer")
+	hint := m.styles.muted.Render("") + m.styles.actionKey.Render("Enter") + m.styles.muted.Render("/") + m.styles.actionKey.Render("Esc") + m.styles.muted.Render(" to close")
 
 	content := strings.Join([]string{title, "", body, "", hint}, "\n")
 	style := m.styles.modal
@@ -36,10 +36,10 @@ func conciseActionError(err error) string {
 
 	first := strings.TrimSpace(lines[0])
 	if strings.Contains(raw, "Input/output error") {
-		return fmt.Sprintf("%s\n\nService probablement déjà chargé, désactivé, ou rejeté par launchctl.\nConseil: appuie sur r puis vérifie Disabled=true/false.", first)
+		return fmt.Sprintf("%s\n\nService is probably already loaded, disabled, or rejected by launchctl.\nTip: press r then verify Disabled=true/false.", first)
 	}
 	if strings.Contains(raw, "No such process") {
-		return fmt.Sprintf("%s\n\nLe service n'était pas actif dans launchd (déjà unload).", first)
+		return fmt.Sprintf("%s\n\nThe service was not active in launchd (already unloaded).", first)
 	}
 	return first
 }

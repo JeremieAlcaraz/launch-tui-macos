@@ -194,7 +194,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) View() string {
 	if m.width == 0 || m.height == 0 {
-		return m.styles.muted.Render("initialisation de l'UI...")
+		return m.styles.muted.Render("Initializing UI...")
 	}
 
 	header := renderTabs(m.tabs, m.activeTab, m.width, m.styles)
@@ -258,15 +258,15 @@ func (m Model) ensureSelectedInRange() {
 func (m Model) renderListPane(height int) string {
 	title := m.styles.paneTitle.Render(fmt.Sprintf("Services (%d)", len(m.currentServices())))
 	if m.loading {
-		return title + "\n\n" + m.styles.muted.Render("Chargement en cours...")
+		return title + "\n\n" + m.styles.muted.Render("Loading services...")
 	}
 	if m.lastErr != nil {
-		return title + "\n\n" + m.styles.error.Render(fmt.Sprintf("Erreur: %v", m.lastErr))
+		return title + "\n\n" + m.styles.error.Render(fmt.Sprintf("Error: %v", m.lastErr))
 	}
 
 	services := m.currentServices()
 	if len(services) == 0 {
-		return title + "\n\n" + m.styles.muted.Render("Aucun service trouvé")
+		return title + "\n\n" + m.styles.muted.Render("No services found")
 	}
 
 	lines := []string{title}
@@ -300,10 +300,10 @@ func (m Model) renderDetailsPane(height int) string {
 	}
 	services := m.currentServices()
 	if len(services) == 0 {
-		return m.styles.paneTitle.Render("Détails") + "\n\n" + m.styles.muted.Render("Sélectionne un service")
+		return m.styles.paneTitle.Render("Details") + "\n\n" + m.styles.muted.Render("Select a service")
 	}
 	if m.selected >= len(services) {
-		return m.styles.paneTitle.Render("Détails") + "\n\n" + m.styles.error.Render("Sélection invalide")
+		return m.styles.paneTitle.Render("Details") + "\n\n" + m.styles.error.Render("Invalid selection")
 	}
 
 	s := services[m.selected]
@@ -317,7 +317,7 @@ func (m Model) renderDetailsPane(height int) string {
 	}
 
 	lines := []string{
-		m.styles.paneTitle.Render("Détails"),
+		m.styles.paneTitle.Render("Details"),
 		"",
 		fmt.Sprintf("Label     : %s", s.Label),
 		fmt.Sprintf("Type      : %s", s.Type),
