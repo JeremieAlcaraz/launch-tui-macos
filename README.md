@@ -6,7 +6,7 @@ I built this because I was tired of hunting through folders and `launchctl` outp
 
 ## Demo
 
-![Demo](docs/demo.gif)
+![Demo](assets/gif-launch-tui.gif)
 
 ## Stack
 
