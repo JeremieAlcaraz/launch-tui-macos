@@ -21,6 +21,9 @@ func renderHelpPane(styles uiStyles) string {
 		"  j/k or ↑/↓: bouger dans la liste",
 		"  tab / shift+tab: changer d'onglet",
 		"  r: refresh",
+		"  l: load/unload",
+		"  e: enable/disable",
+		"  R: restart",
 		"  ?: toggle aide",
 		"  q: quitter",
 	}

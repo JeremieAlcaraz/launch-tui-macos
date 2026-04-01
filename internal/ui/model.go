@@ -33,8 +33,10 @@ type Model struct {
 	showHelp    bool
 	services    []launchd.Service
 	lastErr     error
+	lastAction  string
 	lastRefresh time.Time
 	catalog     *launchd.Catalog
+	actions     launchd.ActionManager
 	styles      uiStyles
 }
 
@@ -45,6 +47,7 @@ func NewModel() Model {
 		activeTab: tabAgents,
 		loading:   true,
 		catalog:   catalog,
+		actions:   launchd.NewActionManager(),
 		lastErr:   err,
 		styles:    defaultStyles(),
 	}
@@ -81,15 +84,26 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
+	case actionResultMsg:
+		if msg.err != nil {
+			m.lastErr = msg.err
+			m.lastAction = m.styles.error.Render(msg.err.Error())
+			return m, nil
+		}
+		m.lastErr = nil
+		m.lastAction = msg.message
+		m.loading = true
+		return m, m.loadServicesCmd()
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "ctrl+c", "q":
 			return m, tea.Quit
-		case "tab", "l":
+		case "tab", "right":
 			m.activeTab = (m.activeTab + 1) % len(m.tabs)
 			m.ensureSelectedInRange()
 			return m, nil
-		case "shift+tab", "h":
+		case "shift+tab", "left":
 			m.activeTab = (m.activeTab - 1 + len(m.tabs)) % len(m.tabs)
 			m.ensureSelectedInRange()
 			return m, nil
@@ -114,6 +128,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "r":
 			m.loading = true
 			return m, m.loadServicesCmd()
+		case "l":
+			return m, m.performActionCmd(actionToggleLoad)
+		case "e":
+			return m, m.performActionCmd(actionToggleEnable)
+		case "R":
+			return m, m.performActionCmd(actionRestart)
 		case "?":
 			m.showHelp = !m.showHelp
 			return m, nil
@@ -262,7 +282,11 @@ func (m Model) renderFooter() string {
 	if !m.lastRefresh.IsZero() {
 		stamp = m.lastRefresh.Format("15:04:05")
 	}
-	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | j/k:move tab/shift+tab:tabs r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp)
+	action := m.lastAction
+	if action == "" {
+		action = "ready"
+	}
+	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action)
 }
 
 func truncate(s string, maxLen int) string {
