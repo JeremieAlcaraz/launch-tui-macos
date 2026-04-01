@@ -1,3 +1,4 @@
+version: 2
 project_name: launch-tui-macos
 
 before:
@@ -36,6 +37,7 @@ brews:
     repository:
       owner: jeremiealcaraz
       name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     folder: Formula
     homepage: "https://github.com/jeremiealcaraz/launch-tui-macos"
     description: "TUI to manage macOS LaunchAgents and LaunchDaemons"
