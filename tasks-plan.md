@@ -48,7 +48,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./internal/launchd -run Catalog
   Commit: feat(launchd): add service catalog and refresh pipeline
 
-- [ ] T06 Construire le shell UI (tabs + split panes + resize)
+- [x] T06 Construire le shell UI (tabs + split panes + resize)
   Depends on: T01, T05
   Changes: internal/ui/model.go, internal/ui/layout.go, internal/ui/tabs.go
   Benefits: navigation concrète Agents/Daemons/Détails dès les premiers tests utilisateur
