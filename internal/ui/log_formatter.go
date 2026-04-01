@@ -49,7 +49,7 @@ type hlLogFormatter struct {
 	fallback goLogFormatter
 }
 
-func (f hlLogFormatter) Name() string { return "hl+go-fallback" }
+func (f hlLogFormatter) Name() string { return "hl" }
 
 func (f hlLogFormatter) Format(line string, stream string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
