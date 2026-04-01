@@ -19,6 +19,10 @@ type uiStyles struct {
 	muted       lipgloss.Style
 	error       lipgloss.Style
 	selectedRow lipgloss.Style
+	modal       lipgloss.Style
+	modalError  lipgloss.Style
+	modalTitle  lipgloss.Style
+	modalBody   lipgloss.Style
 	status      map[launchd.ServiceStatus]lipgloss.Style
 }
 
@@ -43,6 +47,20 @@ func defaultStyles() uiStyles {
 		muted:       lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéSubtext)),
 		error:       lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéRed)).Bold(true),
 		selectedRow: lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéText)).Background(lipgloss.Color(theme.FrappéSurface)).Bold(true),
+		modal: lipgloss.NewStyle().
+			Foreground(lipgloss.Color(theme.FrappéText)).
+			Background(lipgloss.Color(theme.FrappéMantle)).
+			BorderStyle(lipgloss.RoundedBorder()).
+			BorderForeground(lipgloss.Color(theme.FrappéMauve)).
+			Padding(1, 2),
+		modalError: lipgloss.NewStyle().
+			Foreground(lipgloss.Color(theme.FrappéText)).
+			Background(lipgloss.Color(theme.FrappéMantle)).
+			BorderStyle(lipgloss.RoundedBorder()).
+			BorderForeground(lipgloss.Color(theme.FrappéRed)).
+			Padding(1, 2),
+		modalTitle: lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéLavender)).Bold(true),
+		modalBody:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéText)),
 		status: map[launchd.ServiceStatus]lipgloss.Style{
 			launchd.StatusRunning:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéGreen)).Bold(true),
 			launchd.StatusLoaded:   lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
