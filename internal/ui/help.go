@@ -9,7 +9,7 @@ import (
 
 func renderHelpPane(styles uiStyles) string {
 	lines := []string{
-		styles.paneTitle.Render("Aide & légende"),
+		styles.paneTitle.Render("Help & legend"),
 		"",
 		fmt.Sprintf("%s running", styles.statusCell(launchd.StatusRunning)),
 		fmt.Sprintf("%s loaded", styles.statusCell(launchd.StatusLoaded)),
@@ -18,15 +18,15 @@ func renderHelpPane(styles uiStyles) string {
 		fmt.Sprintf("%s error", styles.statusCell(launchd.StatusError)),
 		"",
 		"Navigation:",
-		"  j/k or ↑/↓: bouger dans la liste",
-		"  tab / shift+tab: changer d'onglet",
+		"  j/k or ↑/↓: move in list",
+		"  tab / shift+tab: switch tab",
 		"  /: fuzzy search",
 		"  r: refresh",
 		"  l: load/unload",
 		"  e: enable/disable",
 		"  R: restart",
-		"  ?: toggle aide",
-		"  q: quitter",
+		"  ?: toggle help",
+		"  q: quit",
 		"",
 		"Search mode:",
 		"  type to filter, enter to keep, esc to clear",
