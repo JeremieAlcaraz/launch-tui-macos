@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -17,6 +18,13 @@ const (
 	tabAgents = iota
 	tabDaemons
 	tabDetails
+)
+
+type sortMode string
+
+const (
+	sortOperational sortMode = "operational"
+	sortAlphabetic  sortMode = "alphabetical"
 )
 
 type servicesLoadedMsg struct {
@@ -44,6 +52,7 @@ type Model struct {
 	liveLogs      bool
 	searchMode    bool
 	searchQuery   string
+	sortMode      sortMode
 	services      []launchd.Service
 	stdoutPreview []string
 	stderrPreview []string
@@ -68,6 +77,7 @@ func NewModel() Model {
 	return Model{
 		tabs:         []string{"Agents", "Daemons", "Details"},
 		activeTab:    tabAgents,
+		sortMode:     sortOperational,
 		loading:      true,
 		catalog:      catalog,
 		actions:      launchd.NewActionManager(),
@@ -300,6 +310,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, tea.Batch(m.loadLogsCmd(), nextLiveTickCmd())
 			}
 			return m, nil
+		case "s":
+			if m.sortMode == sortOperational {
+				m.sortMode = sortAlphabetic
+			} else {
+				m.sortMode = sortOperational
+			}
+			m.selected = 0
+			m.ensureSelectedInRange()
+			return m, nil
 		case "?":
 			m.showHelp = !m.showHelp
 			return m, nil
@@ -355,6 +374,29 @@ func (m Model) currentServices() []launchd.Service {
 		}
 		out = append(out, s)
 	}
+
+	sort.SliceStable(out, func(i, j int) bool {
+		a := out[i]
+		b := out[j]
+
+		if a.IsFavorite != b.IsFavorite {
+			return a.IsFavorite
+		}
+
+		if m.sortMode == sortOperational {
+			ra := statusRank(a.Status)
+			rb := statusRank(b.Status)
+			if ra != rb {
+				return ra < rb
+			}
+		}
+
+		if a.Label == b.Label {
+			return a.PlistPath < b.PlistPath
+		}
+		return a.Label < b.Label
+	})
+
 	return out
 }
 
@@ -521,7 +563,7 @@ func (m Model) renderFooter() string {
 	if m.logFormatter != nil {
 		formatter = m.logFormatter.Name()
 	}
-	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | fmt:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, stamp, formatter, action, searchHint)
+	footer := fmt.Sprintf("Tab:%s | Items:%d | Sort:%s | Refresh:%s | fmt:%s | %s%s | j/k:move tab/shift+tab:tabs s:sort l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, action, searchHint)
 	return shorten(footer, 220)
 }
 
@@ -553,6 +595,23 @@ func truncate(s string, maxLen int) string {
 		out = next
 	}
 	return out + ellipsis
+}
+
+func statusRank(s launchd.ServiceStatus) int {
+	switch s {
+	case launchd.StatusError:
+		return 0
+	case launchd.StatusRunning:
+		return 1
+	case launchd.StatusLoaded:
+		return 2
+	case launchd.StatusStopped:
+		return 3
+	case launchd.StatusUnloaded:
+		return 4
+	default:
+		return 5
+	}
 }
 
 func min(a, b int) int {
