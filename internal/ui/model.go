@@ -401,7 +401,8 @@ func (m Model) View() string {
 	}
 
 	header := renderTabs(m.tabs, m.activeTab, m.width, m.styles)
-	bodyHeight := max(4, m.height-4)
+	footerLines := 3
+	bodyHeight := max(4, m.height-(footerLines+1))
 
 	left := m.renderListPane(bodyHeight)
 	right := m.renderDetailsPane(bodyHeight)
@@ -642,7 +643,7 @@ func (m Model) renderFooter() string {
 	}
 
 	line1 := fmt.Sprintf("Tab:%s  Items:%d  Sort:%s  Refresh:%s  fmt:%s  root:%t  %s  %s", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, m.isRoot, action, searchState)
-	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh  %s logs  %s live  %s open  %s delete  %s help  %s quit",
+	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh",
 		m.styles.actionKey.Render("j/k"),
 		m.styles.actionKey.Render("tab/shift+tab"),
 		m.styles.actionKey.Render("s"),
@@ -650,6 +651,8 @@ func (m Model) renderFooter() string {
 		m.styles.actionKey.Render("e"),
 		m.styles.actionKey.Render("R"),
 		m.styles.actionKey.Render("r"),
+	)
+	line3 := fmt.Sprintf("%s logs  %s live  %s open  %s delete  %s help  %s quit",
 		m.styles.actionKey.Render("v"),
 		m.styles.actionKey.Render("L"),
 		m.styles.actionKey.Render("o"),
@@ -661,7 +664,8 @@ func (m Model) renderFooter() string {
 	maxWidth := max(40, m.width-4)
 	line1 = truncate(line1, maxWidth)
 	line2 = truncate(line2, maxWidth)
-	return line1 + "\n" + line2
+	line3 = truncate(line3, maxWidth)
+	return line1 + "\n" + line2 + "\n" + line3
 }
 
 func shorten(s string, maxLen int) string {
