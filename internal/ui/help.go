@@ -21,6 +21,7 @@ func renderHelpPane(styles uiStyles) string {
 		"  j/k or ↑/↓: move in list",
 		"  tab / shift+tab: switch tab",
 		"  /: fuzzy search",
+		"  s: toggle sort (operational/alphabetical)",
 		"  r: refresh",
 		"  l: load/unload",
 		"  e: enable/disable",
