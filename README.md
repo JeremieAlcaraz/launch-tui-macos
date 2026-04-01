@@ -24,11 +24,20 @@ go install github.com/jeremiealcaraz/launch-tui-macos@latest
 
 ### Homebrew
 
-_TODO_
+```bash
+brew tap jeremiealcaraz/homebrew-tap
+brew install launch-tui-macos
+```
 
 ### GitHub Releases
 
-_TODO_
+1. Download the latest release from: https://github.com/JeremieAlcaraz/launch-tui-macos/releases
+2. Extract the archive and move the binary to your PATH:
+
+```bash
+tar -xzf launch-tui-macos_*.tar.gz
+mv launch-tui-macos /usr/local/bin/
+```
 
 ## Features
 
