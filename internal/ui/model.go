@@ -130,7 +130,7 @@ func (m Model) loadLogsCmd() tea.Cmd {
 
 		var outLines []string
 		if paths.Stdout != "" {
-			outLines, err = launchd.TailLines(paths.Stdout, 10)
+			outLines, err = launchd.TailLines(paths.Stdout, 5)
 			if err != nil {
 				outLines = []string{fmt.Sprintf("stdout: %v", err)}
 			}
@@ -140,7 +140,7 @@ func (m Model) loadLogsCmd() tea.Cmd {
 
 		var errLines []string
 		if paths.Stderr != "" {
-			errLines, err = launchd.TailLines(paths.Stderr, 10)
+			errLines, err = launchd.TailLines(paths.Stderr, 5)
 			if err != nil {
 				errLines = []string{fmt.Sprintf("stderr: %v", err)}
 			}
@@ -562,8 +562,7 @@ func (m Model) renderDetailsPane(height int) string {
 		fmt.Sprintf("Last exit : %s", exit),
 		fmt.Sprintf("Last run  : %s", lastRunAt),
 		fmt.Sprintf("Last run status : %s", lastRunStatus),
-		fmt.Sprintf("Favorite  : %t", s.IsFavorite),
-		fmt.Sprintf("Disabled  : %t", s.Disabled),
+		fmt.Sprintf("Flags     : favorite=%t disabled=%t", s.IsFavorite, s.Disabled),
 		"",
 		m.styles.paneTitle.Render("Plist path:"),
 		s.PlistPath,
@@ -580,7 +579,7 @@ func (m Model) renderDetailsPane(height int) string {
 		}
 		lines = append(lines,
 			"",
-			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s)", live, stamp)),
+			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 5 lines, live:%s, updated:%s)", live, stamp)),
 			m.styles.muted.Render("formatter: ")+m.styles.actionKey.Render(m.logFormatter.Name()),
 		)
 		if m.logsErr != "" {
@@ -612,7 +611,6 @@ func (m Model) renderDetailsPane(height int) string {
 	}
 
 	lines = append(lines,
-		"",
 		m.styles.muted.Render("Press ? for shortcuts and status legend"),
 	)
 
