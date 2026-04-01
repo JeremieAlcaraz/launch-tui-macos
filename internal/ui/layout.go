@@ -1,21 +1,24 @@
 package ui
 
-import "strings"
+import (
+	"strings"
 
-func renderSplit(left, right string, leftWidth, totalWidth, height int) string {
-	separator := " │ "
-	rightWidth := max(10, totalWidth-leftWidth-len(separator))
+	"github.com/charmbracelet/lipgloss"
+)
 
-	leftLines := normalizeBlock(left, leftWidth, height)
-	rightLines := normalizeBlock(right, rightWidth, height)
+func renderSplit(left, right string, leftWidth, totalWidth, height int, styles uiStyles) string {
+	rightWidth := max(10, totalWidth-leftWidth)
 
-	lines := make([]string, 0, height)
-	for i := 0; i < height; i++ {
-		line := padRight(leftLines[i], leftWidth) + separator + padRight(rightLines[i], rightWidth)
-		lines = append(lines, line)
-	}
+	leftLines := normalizeBlock(left, leftWidth-2, height)
+	rightLines := normalizeBlock(right, rightWidth-2, height)
 
-	return strings.Join(lines, "\n")
+	leftBlock := strings.Join(leftLines, "\n")
+	rightBlock := strings.Join(rightLines, "\n")
+
+	leftPane := styles.paneLeft.Width(leftWidth).Height(height).Render(leftBlock)
+	rightPane := styles.paneRight.Width(rightWidth).Height(height).Render(rightBlock)
+
+	return lipgloss.JoinHorizontal(lipgloss.Top, leftPane, rightPane)
 }
 
 func normalizeBlock(block string, width, height int) []string {
@@ -34,11 +37,4 @@ func normalizeBlock(block string, width, height int) []string {
 	}
 
 	return out
-}
-
-func padRight(s string, width int) string {
-	if len(s) >= width {
-		return s
-	}
-	return s + strings.Repeat(" ", width-len(s))
 }

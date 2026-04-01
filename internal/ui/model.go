@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"launch-tui-macos/internal/launchd"
 )
@@ -29,10 +30,12 @@ type Model struct {
 	activeTab   int
 	selected    int
 	loading     bool
+	showHelp    bool
 	services    []launchd.Service
 	lastErr     error
 	lastRefresh time.Time
 	catalog     *launchd.Catalog
+	styles      uiStyles
 }
 
 func NewModel() Model {
@@ -43,6 +46,7 @@ func NewModel() Model {
 		loading:   true,
 		catalog:   catalog,
 		lastErr:   err,
+		styles:    defaultStyles(),
 	}
 }
 
@@ -110,6 +114,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "r":
 			m.loading = true
 			return m, m.loadServicesCmd()
+		case "?":
+			m.showHelp = !m.showHelp
+			return m, nil
 		}
 	}
 
@@ -118,10 +125,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) View() string {
 	if m.width == 0 || m.height == 0 {
-		return "initialisation de l'UI..."
+		return m.styles.muted.Render("initialisation de l'UI...")
 	}
 
-	header := renderTabs(m.tabs, m.activeTab, m.width)
+	header := renderTabs(m.tabs, m.activeTab, m.width, m.styles)
 	bodyHeight := max(4, m.height-4)
 
 	left := m.renderListPane(bodyHeight)
@@ -132,10 +139,10 @@ func (m Model) View() string {
 		leftWidth = max(20, m.width/2)
 	}
 
-	body := renderSplit(left, right, leftWidth, m.width, bodyHeight)
-	footer := m.renderFooter()
+	body := renderSplit(left, right, leftWidth, m.width, bodyHeight, m.styles)
+	footer := m.styles.footer.Width(m.width).Render(m.renderFooter())
 
-	return strings.Join([]string{header, body, footer}, "\n")
+	return m.styles.app.Render(strings.Join([]string{header, body, footer}, "\n"))
 }
 
 func (m Model) currentServices() []launchd.Service {
@@ -172,30 +179,32 @@ func (m Model) ensureSelectedInRange() {
 }
 
 func (m Model) renderListPane(height int) string {
+	title := m.styles.paneTitle.Render(fmt.Sprintf("Services (%d)", len(m.currentServices())))
 	if m.loading {
-		return "Services\n\nChargement en cours..."
+		return title + "\n\n" + m.styles.muted.Render("Chargement en cours...")
 	}
 	if m.lastErr != nil {
-		return fmt.Sprintf("Services\n\nErreur: %v", m.lastErr)
+		return title + "\n\n" + m.styles.error.Render(fmt.Sprintf("Erreur: %v", m.lastErr))
 	}
 
 	services := m.currentServices()
 	if len(services) == 0 {
-		return "Services\n\nAucun service trouvé"
+		return title + "\n\n" + m.styles.muted.Render("Aucun service trouvé")
 	}
 
-	lines := []string{fmt.Sprintf("Services (%d)", len(services)), ""}
+	lines := []string{title, ""}
 	visible := max(1, height-3)
 	start := max(0, m.selected-visible+1)
 	end := min(len(services), start+visible)
 
 	for i := start; i < end; i++ {
 		s := services[i]
-		cursor := " "
+		line := fmt.Sprintf("%s %-42s", m.styles.statusCell(s.Status), truncate(s.Label, 42))
 		if i == m.selected {
-			cursor = ">"
+			line = m.styles.selectedRow.Render("> " + line)
+		} else {
+			line = "  " + line
 		}
-		line := fmt.Sprintf("%s %s %-42s", cursor, s.Status.Emoji(), truncate(s.Label, 42))
 		lines = append(lines, line)
 	}
 
@@ -203,12 +212,15 @@ func (m Model) renderListPane(height int) string {
 }
 
 func (m Model) renderDetailsPane(height int) string {
+	if m.showHelp {
+		return renderHelpPane(m.styles)
+	}
 	services := m.currentServices()
 	if len(services) == 0 {
-		return "Détails\n\nSélectionne un service"
+		return m.styles.paneTitle.Render("Détails") + "\n\n" + m.styles.muted.Render("Sélectionne un service")
 	}
 	if m.selected >= len(services) {
-		return "Détails\n\nSélection invalide"
+		return m.styles.paneTitle.Render("Détails") + "\n\n" + m.styles.error.Render("Sélection invalide")
 	}
 
 	s := services[m.selected]
@@ -222,18 +234,20 @@ func (m Model) renderDetailsPane(height int) string {
 	}
 
 	lines := []string{
-		"Détails",
+		m.styles.paneTitle.Render("Détails"),
 		"",
 		fmt.Sprintf("Label     : %s", s.Label),
 		fmt.Sprintf("Type      : %s", s.Type),
-		fmt.Sprintf("Status    : %s %s", s.Status.Emoji(), s.Status),
+		fmt.Sprintf("Status    : %s %s", m.styles.statusCell(s.Status), s.Status),
 		fmt.Sprintf("PID       : %s", pid),
 		fmt.Sprintf("Last exit : %s", exit),
 		fmt.Sprintf("Favorite  : %t", s.IsFavorite),
 		fmt.Sprintf("Disabled  : %t", s.Disabled),
 		"",
-		"Plist path:",
+		m.styles.paneTitle.Render("Plist path:"),
 		s.PlistPath,
+		"",
+		m.styles.muted.Render("Press ? for shortcuts and status legend"),
 	}
 
 	if len(lines) > height {
@@ -248,17 +262,27 @@ func (m Model) renderFooter() string {
 	if !m.lastRefresh.IsZero() {
 		stamp = m.lastRefresh.Format("15:04:05")
 	}
-	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | j/k:move tab/shift+tab:tabs r:reload q:quit", m.tabs[m.activeTab], count, stamp)
+	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | j/k:move tab/shift+tab:tabs r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp)
 }
 
 func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	if lipgloss.Width(s) <= maxLen {
 		return s
 	}
 	if maxLen <= 1 {
-		return s[:maxLen]
+		return ""
 	}
-	return s[:maxLen-1] + "…"
+
+	const ellipsis = "…"
+	out := ""
+	for _, r := range s {
+		next := out + string(r)
+		if lipgloss.Width(next+ellipsis) > maxLen {
+			break
+		}
+		out = next
+	}
+	return out + ellipsis
 }
 
 func min(a, b int) int {
