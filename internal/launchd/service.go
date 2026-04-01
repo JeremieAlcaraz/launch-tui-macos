@@ -23,7 +23,7 @@ func (s Service) IsRunning() bool {
 }
 
 func (s Service) IsLoaded() bool {
-	return s.Status == StatusLoaded || s.Status == StatusRunning
+	return s.Status == StatusLoaded || s.Status == StatusRunning || s.Status == StatusError || s.Status == StatusStopped
 }
 
 func (s Service) IsHealthy() bool {

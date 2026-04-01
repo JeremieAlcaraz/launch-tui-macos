@@ -39,6 +39,34 @@ go mod tidy
 go run ./cmd/launch-tui-macos
 ```
 
+## Status legend (services)
+
+- 🟢 **running**: service loaded and currently running with an active process (PID present).
+- 🟡 **loaded**: service registered in launchd, currently idle, waiting next trigger or schedule.
+- 🟠 **stopped**: service known by launchd but stopped after previous execution cycle.
+- ⚪ **unloaded**: service not loaded in launchd namespace; plist exists but inactive now.
+- 🔴 **error**: launchd reports failure status or non-zero exit code on last run.
+- ❔ **unknown**: runtime state not yet resolved or unavailable from current query.
+
+## Action glossary (simple definitions)
+
+- **Load**: Register plist into launchd and make service available for execution triggers.
+- **Unload**: Remove service from launchd namespace, stopping and deregistering current job state.
+- **Enable**: Allow launchd to run this job when its triggers are satisfied.
+- **Disable**: Prevent launchd from running this job until manually re-enabled later.
+- **Restart**: Stop service immediately, then load it again to apply fresh state.
+
+## Keyboard shortcuts (current)
+
+- `j`/`k` or `↑`/`↓`: move in list
+- `tab` / `shift+tab`: switch tabs
+- `l`: load/unload selected service
+- `e`: enable/disable selected service
+- `R`: restart selected service
+- `r`: refresh statuses
+- `?`: open help + legend
+- `q`: quit
+
 ## License
 
 This project is licensed under the [MIT License](./LICENSE).

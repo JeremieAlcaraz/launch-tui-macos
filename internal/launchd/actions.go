@@ -26,6 +26,9 @@ func (a ActionManager) Load(ctx context.Context, service Service) error {
 
 func (a ActionManager) Unload(ctx context.Context, service Service) error {
 	domain := launchDomain(service)
+	if service.PlistPath != "" {
+		return a.run(ctx, "bootout", domain, service.PlistPath)
+	}
 	target := domain + "/" + service.Label
 	return a.run(ctx, "bootout", target)
 }
@@ -43,7 +46,7 @@ func (a ActionManager) Disable(ctx context.Context, service Service) error {
 }
 
 func (a ActionManager) Restart(ctx context.Context, service Service) error {
-	if err := a.Unload(ctx, service); err != nil {
+	if err := a.Unload(ctx, service); err != nil && !isNoSuchProcessError(err) {
 		return err
 	}
 	return a.Load(ctx, service)
@@ -62,4 +65,9 @@ func (a ActionManager) run(ctx context.Context, args ...string) error {
 		return fmt.Errorf("launchctl %s failed: %v - %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+func isNoSuchProcessError(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "no such process")
 }
