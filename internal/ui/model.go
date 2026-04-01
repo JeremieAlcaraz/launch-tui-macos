@@ -475,6 +475,8 @@ func (m Model) renderDetailsPane(height int) string {
 		exit = fmt.Sprintf("%d", *s.LastExit)
 	}
 
+	lastRunAt, lastRunStatus := m.computeLastRun(s)
+
 	lines := []string{
 		m.styles.paneTitle.Render("Details"),
 		"",
@@ -483,6 +485,8 @@ func (m Model) renderDetailsPane(height int) string {
 		fmt.Sprintf("Status    : %s %s", m.styles.statusCell(s.Status), s.Status),
 		fmt.Sprintf("PID       : %s", pid),
 		fmt.Sprintf("Last exit : %s", exit),
+		fmt.Sprintf("Last run  : %s", lastRunAt),
+		fmt.Sprintf("Last run status : %s", lastRunStatus),
 		fmt.Sprintf("Favorite  : %t", s.IsFavorite),
 		fmt.Sprintf("Disabled  : %t", s.Disabled),
 		"",
@@ -629,6 +633,56 @@ func statusRank(s launchd.ServiceStatus) int {
 	default:
 		return 5
 	}
+}
+
+func (m Model) computeLastRun(service launchd.Service) (string, string) {
+	latestAt := time.Time{}
+	latestLine := ""
+	latestSource := ""
+
+	parseLine := func(line string, source string) {
+		if len(line) < 19 {
+			return
+		}
+		ts, err := time.Parse("2006-01-02 15:04:05", line[:19])
+		if err != nil {
+			return
+		}
+		if latestAt.IsZero() || ts.After(latestAt) {
+			latestAt = ts
+			latestLine = line
+			latestSource = source
+		}
+	}
+
+	for _, line := range m.stdoutPreview {
+		parseLine(line, "stdout")
+	}
+	for _, line := range m.stderrPreview {
+		parseLine(line, "stderr")
+	}
+
+	status := "UNKNOWN"
+	if service.LastExit != nil {
+		if *service.LastExit == 0 {
+			status = "OK"
+		} else {
+			status = "ERROR"
+		}
+	}
+
+	if latestSource == "stderr" || strings.Contains(strings.ToUpper(latestLine), "[ERROR]") {
+		status = "ERROR"
+	}
+
+	if latestAt.IsZero() {
+		if status == "UNKNOWN" {
+			return "-", "-"
+		}
+		return "-", status
+	}
+
+	return latestAt.Format("2006-01-02 15:04:05"), status
 }
 
 func min(a, b int) int {
