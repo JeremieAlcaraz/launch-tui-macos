@@ -7,16 +7,6 @@ const (
 	ServiceTypeDaemon ServiceType = "daemon"
 )
 
-type ServiceStatus string
-
-const (
-	StatusRunning  ServiceStatus = "running"
-	StatusStopped  ServiceStatus = "stopped"
-	StatusLoaded   ServiceStatus = "loaded"
-	StatusUnloaded ServiceStatus = "unloaded"
-	StatusUnknown  ServiceStatus = "unknown"
-)
-
 type Service struct {
 	Label      string
 	PlistPath  string
@@ -24,5 +14,18 @@ type Service struct {
 	Status     ServiceStatus
 	PID        *int
 	LastExit   *int
+	Disabled   bool
 	IsFavorite bool
+}
+
+func (s Service) IsRunning() bool {
+	return s.Status == StatusRunning && s.PID != nil
+}
+
+func (s Service) IsLoaded() bool {
+	return s.Status == StatusLoaded || s.Status == StatusRunning
+}
+
+func (s Service) IsHealthy() bool {
+	return s.Status == StatusRunning || s.Status == StatusLoaded
 }
