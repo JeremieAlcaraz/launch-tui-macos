@@ -459,7 +459,8 @@ func (m Model) renderDetailsPane(height int) string {
 		}
 		lines = append(lines,
 			"",
-			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s, formatter:%s)", live, stamp, m.logFormatter.Name())),
+			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s)", live, stamp)),
+			m.styles.muted.Render("formatter: ")+m.styles.actionKey.Render(m.logFormatter.Name()),
 		)
 		if m.logsErr != "" {
 			lines = append(lines, m.styles.error.Render("log error: "+m.logsErr))
@@ -516,7 +517,11 @@ func (m Model) renderFooter() string {
 	} else {
 		searchHint = " | /:search"
 	}
-	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
+	formatter := "go"
+	if m.logFormatter != nil {
+		formatter = m.logFormatter.Name()
+	}
+	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | fmt:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, stamp, formatter, action, searchHint)
 	return shorten(footer, 220)
 }
 
