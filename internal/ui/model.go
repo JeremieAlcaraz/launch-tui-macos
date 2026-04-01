@@ -33,6 +33,7 @@ type servicesLoadedMsg struct {
 }
 
 type logsLoadedMsg struct {
+	label  string
 	stdout []string
 	stderr []string
 	err    error
@@ -54,9 +55,10 @@ type Model struct {
 	searchQuery   string
 	sortMode      sortMode
 	services      []launchd.Service
-	stdoutPreview []string
-	stderrPreview []string
-	logsErr       string
+	stdoutPreview    []string
+	stderrPreview    []string
+	logsErr          string
+	logsSnapshotFor  string
 	lastErr       error
 	lastAction    string
 	modalVisible  bool
@@ -106,11 +108,12 @@ func (m Model) loadLogsCmd() tea.Cmd {
 	if !ok {
 		return func() tea.Msg { return logsLoadedMsg{err: fmt.Errorf("no service selected")} }
 	}
+	label := service.Label
 
 	return func() tea.Msg {
 		paths, err := launchd.ReadLogPaths(service.PlistPath)
 		if err != nil {
-			return logsLoadedMsg{err: err}
+			return logsLoadedMsg{label: label, err: err}
 		}
 
 		var outLines []string
@@ -133,12 +136,23 @@ func (m Model) loadLogsCmd() tea.Cmd {
 			errLines = []string{"stderr: no StandardErrorPath configured"}
 		}
 
-		return logsLoadedMsg{stdout: outLines, stderr: errLines}
+		return logsLoadedMsg{label: label, stdout: outLines, stderr: errLines}
 	}
 }
 
 func nextLiveTickCmd() tea.Cmd {
 	return tea.Tick(1500*time.Millisecond, func(time.Time) tea.Msg { return liveTickMsg{} })
+}
+
+func (m Model) loadLogsSnapshotIfNeeded() tea.Cmd {
+	service, ok := m.selectedService()
+	if !ok {
+		return nil
+	}
+	if m.logsSnapshotFor == service.Label {
+		return nil
+	}
+	return m.loadLogsCmd()
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -169,6 +183,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.stdoutPreview = msg.stdout
 		m.stderrPreview = msg.stderr
 		m.logsLoadedAt = time.Now()
+		m.logsSnapshotFor = msg.label
 		if msg.err != nil {
 			m.logsErr = msg.err.Error()
 		} else {
@@ -240,14 +255,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "shift+tab", "left":
 			m.activeTab = (m.activeTab - 1 + len(m.tabs)) % len(m.tabs)
 			m.ensureSelectedInRange()
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "j", "down":
 			if m.selected < len(m.currentServices())-1 {
 				m.selected++
@@ -255,7 +270,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "k", "up":
 			if m.selected > 0 {
 				m.selected--
@@ -263,13 +278,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "g":
 			m.selected = 0
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "G":
 			if n := len(m.currentServices()); n > 0 {
 				m.selected = n - 1
@@ -277,7 +292,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.showLogs {
 				return m, m.loadLogsCmd()
 			}
-			return m, nil
+			return m, m.loadLogsSnapshotIfNeeded()
 		case "r":
 			m.loading = true
 			return m, m.loadServicesCmd()
