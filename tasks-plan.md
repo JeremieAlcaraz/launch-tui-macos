@@ -76,7 +76,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./... && manuel: session non-root puis root
   Commit: feat(app): add privilege-aware mode and sudo keepalive strategy
 
-- [ ] T10 Ajouter fuzzy search + filtres nom/statut
+- [x] T10 Ajouter fuzzy search + filtres nom/statut
   Depends on: T06, T05
   Changes: internal/search/search.go, internal/ui/filter.go, internal/ui/model.go
   Benefits: accès rapide sur grand volume de services
@@ -90,9 +90,23 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./internal/favorites && manuel: restart app et vérifier persistance
   Commit: feat(favorites): persist favorites and pin them in list ordering
 
-- [ ] T12 Ajouter vue plist/logs, aide clavier, docs de release V1
+- [x] T12 Ajouter vue plist/logs, aide clavier, docs de release V1
   Depends on: T07, T08, T11
   Changes: internal/ui/details.go, internal/ui/help.go, README.md
   Benefits: diagnostic autonome complet + onboarding sans friction
   Tests: go test ./... && manuel: ouvrir plist, ouvrir $EDITOR, consulter logs
   Commit: docs(ui): add help screen and finalize v1 usage documentation
+
+- [ ] T13 Stabiliser UX actions & sécurité (delete, editor, errors, performance)
+  Depends on: T08
+  Changes: internal/ui/*, internal/launchd/*
+  Benefits: UX fiable et lisible, sécurité d'actions destructrices
+  Tests: go test ./... && manuel: actions sur smoke agent
+  Commit: chore(ui): stabilize action UX and safety guards
+
+- [ ] T14 Affiner statuts (loaded/stopped/last run) + source hint
+  Depends on: T10
+  Changes: internal/launchd/*, internal/ui/*
+  Benefits: meilleur diagnostic des services intermittents
+  Tests: go test ./... && manuel: service à intervalle
+  Commit: feat(ui): improve runtime status and diagnostics
