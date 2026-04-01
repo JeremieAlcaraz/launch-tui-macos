@@ -24,6 +24,14 @@ type servicesLoadedMsg struct {
 	err      error
 }
 
+type logsLoadedMsg struct {
+	stdout []string
+	stderr []string
+	err    error
+}
+
+type liveTickMsg struct{}
+
 type Model struct {
 	width       int
 	height      int
@@ -31,17 +39,23 @@ type Model struct {
 	activeTab   int
 	selected    int
 	loading     bool
-	showHelp    bool
-	searchMode  bool
-	searchQuery string
-	services    []launchd.Service
-	lastErr      error
-	lastAction   string
-	modalVisible bool
-	modalIsError bool
-	modalTitle   string
-	modalMessage string
-	lastRefresh  time.Time
+	showHelp      bool
+	showLogs      bool
+	liveLogs      bool
+	searchMode    bool
+	searchQuery   string
+	services      []launchd.Service
+	stdoutPreview []string
+	stderrPreview []string
+	logsErr       string
+	lastErr       error
+	lastAction    string
+	modalVisible  bool
+	modalIsError  bool
+	modalTitle    string
+	modalMessage  string
+	lastRefresh   time.Time
+	logsLoadedAt  time.Time
 	catalog     *launchd.Catalog
 	actions     launchd.ActionManager
 	styles      uiStyles
@@ -74,6 +88,46 @@ func (m Model) loadServicesCmd() tea.Cmd {
 	}
 }
 
+func (m Model) loadLogsCmd() tea.Cmd {
+	service, ok := m.selectedService()
+	if !ok {
+		return func() tea.Msg { return logsLoadedMsg{err: fmt.Errorf("no service selected")} }
+	}
+
+	return func() tea.Msg {
+		paths, err := launchd.ReadLogPaths(service.PlistPath)
+		if err != nil {
+			return logsLoadedMsg{err: err}
+		}
+
+		var outLines []string
+		if paths.Stdout != "" {
+			outLines, err = launchd.TailLines(paths.Stdout, 10)
+			if err != nil {
+				outLines = []string{fmt.Sprintf("stdout: %v", err)}
+			}
+		} else {
+			outLines = []string{"stdout: no StandardOutPath configured"}
+		}
+
+		var errLines []string
+		if paths.Stderr != "" {
+			errLines, err = launchd.TailLines(paths.Stderr, 10)
+			if err != nil {
+				errLines = []string{fmt.Sprintf("stderr: %v", err)}
+			}
+		} else {
+			errLines = []string{"stderr: no StandardErrorPath configured"}
+		}
+
+		return logsLoadedMsg{stdout: outLines, stderr: errLines}
+	}
+}
+
+func nextLiveTickCmd() tea.Cmd {
+	return tea.Tick(1500*time.Millisecond, func(time.Time) tea.Msg { return liveTickMsg{} })
+}
+
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -88,6 +142,30 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.services = msg.services
 			m.lastRefresh = time.Now()
 			m.ensureSelectedInRange()
+			if m.showLogs {
+				cmds := []tea.Cmd{m.loadLogsCmd()}
+				if m.liveLogs {
+					cmds = append(cmds, nextLiveTickCmd())
+				}
+				return m, tea.Batch(cmds...)
+			}
+		}
+		return m, nil
+
+	case logsLoadedMsg:
+		m.stdoutPreview = msg.stdout
+		m.stderrPreview = msg.stderr
+		m.logsLoadedAt = time.Now()
+		if msg.err != nil {
+			m.logsErr = msg.err.Error()
+		} else {
+			m.logsErr = ""
+		}
+		return m, nil
+
+	case liveTickMsg:
+		if m.showLogs && m.liveLogs {
+			return m, tea.Batch(m.loadLogsCmd(), nextLiveTickCmd())
 		}
 		return m, nil
 
@@ -146,27 +224,45 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "tab", "right":
 			m.activeTab = (m.activeTab + 1) % len(m.tabs)
 			m.ensureSelectedInRange()
+			if m.showLogs {
+				return m, m.loadLogsCmd()
+			}
 			return m, nil
 		case "shift+tab", "left":
 			m.activeTab = (m.activeTab - 1 + len(m.tabs)) % len(m.tabs)
 			m.ensureSelectedInRange()
+			if m.showLogs {
+				return m, m.loadLogsCmd()
+			}
 			return m, nil
 		case "j", "down":
 			if m.selected < len(m.currentServices())-1 {
 				m.selected++
+			}
+			if m.showLogs {
+				return m, m.loadLogsCmd()
 			}
 			return m, nil
 		case "k", "up":
 			if m.selected > 0 {
 				m.selected--
 			}
+			if m.showLogs {
+				return m, m.loadLogsCmd()
+			}
 			return m, nil
 		case "g":
 			m.selected = 0
+			if m.showLogs {
+				return m, m.loadLogsCmd()
+			}
 			return m, nil
 		case "G":
 			if n := len(m.currentServices()); n > 0 {
 				m.selected = n - 1
+			}
+			if m.showLogs {
+				return m, m.loadLogsCmd()
 			}
 			return m, nil
 		case "r":
@@ -182,6 +278,24 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.searchMode = true
 			m.searchQuery = ""
 			m.selected = 0
+			return m, nil
+		case "v":
+			m.showLogs = !m.showLogs
+			if !m.showLogs {
+				m.liveLogs = false
+				return m, nil
+			}
+			return m, m.loadLogsCmd()
+		case "L":
+			if !m.showLogs {
+				m.showLogs = true
+				m.liveLogs = true
+				return m, tea.Batch(m.loadLogsCmd(), nextLiveTickCmd())
+			}
+			m.liveLogs = !m.liveLogs
+			if m.liveLogs {
+				return m, tea.Batch(m.loadLogsCmd(), nextLiveTickCmd())
+			}
 			return m, nil
 		case "?":
 			m.showHelp = !m.showHelp
@@ -329,9 +443,51 @@ func (m Model) renderDetailsPane(height int) string {
 		"",
 		m.styles.paneTitle.Render("Plist path:"),
 		s.PlistPath,
+	}
+
+	if m.showLogs {
+		live := "OFF"
+		if m.liveLogs {
+			live = "ON"
+		}
+		stamp := "never"
+		if !m.logsLoadedAt.IsZero() {
+			stamp = m.logsLoadedAt.Format("15:04:05")
+		}
+		lines = append(lines,
+			"",
+			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s)", live, stamp)),
+		)
+		if m.logsErr != "" {
+			lines = append(lines, m.styles.error.Render("log error: "+m.logsErr))
+		}
+		lines = append(lines, m.styles.muted.Render("stdout:"))
+		if len(m.stdoutPreview) == 0 {
+			lines = append(lines, m.styles.muted.Render("  (empty)"))
+		} else {
+			for _, line := range m.stdoutPreview {
+				lines = append(lines, "  "+truncate(line, 90))
+			}
+		}
+		lines = append(lines, m.styles.muted.Render("stderr:"))
+		if len(m.stderrPreview) == 0 {
+			lines = append(lines, m.styles.muted.Render("  (empty)"))
+		} else {
+			for _, line := range m.stderrPreview {
+				lines = append(lines, "  "+truncate(line, 90))
+			}
+		}
+	} else {
+		lines = append(lines,
+			"",
+			m.styles.muted.Render("Press v to open logs preview (on-demand). Press L for live mode."),
+		)
+	}
+
+	lines = append(lines,
 		"",
 		m.styles.muted.Render("Press ? for shortcuts and status legend"),
-	}
+	)
 
 	if len(lines) > height {
 		lines = lines[:height]
@@ -355,7 +511,7 @@ func (m Model) renderFooter() string {
 	} else {
 		searchHint = " | /:search"
 	}
-	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
+	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
 	return shorten(footer, 220)
 }
 

@@ -25,6 +25,8 @@ func renderHelpPane(styles uiStyles) string {
 		"  l: load/unload",
 		"  e: enable/disable",
 		"  R: restart",
+		"  v: toggle logs preview",
+		"  L: toggle live logs (when preview is open)",
 		"  ?: toggle help",
 		"  q: quit",
 		"",
