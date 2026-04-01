@@ -55,7 +55,7 @@ func (f hlLogFormatter) Format(line string, stream string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, f.path)
+	cmd := exec.CommandContext(ctx, f.path, "-c", "-P")
 	cmd.Stdin = strings.NewReader(line + "\n")
 	out, err := cmd.CombinedOutput()
 	if err != nil || len(out) == 0 {
@@ -64,6 +64,11 @@ func (f hlLogFormatter) Format(line string, stream string) string {
 
 	rendered := strings.TrimRight(string(out), "\r\n")
 	if rendered == "" {
+		return f.fallback.Format(line, stream)
+	}
+
+	plain := strings.TrimSpace(rendered)
+	if plain == strings.TrimSpace(line) {
 		return f.fallback.Format(line, stream)
 	}
 	return rendered
