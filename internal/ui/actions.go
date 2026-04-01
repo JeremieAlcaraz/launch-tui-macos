@@ -16,6 +16,7 @@ const (
 	actionToggleLoad serviceAction = iota
 	actionToggleEnable
 	actionRestart
+	actionDeletePlist
 )
 
 type actionResultMsg struct {

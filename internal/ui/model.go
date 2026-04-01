@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -53,6 +54,7 @@ type Model struct {
 	showHelp      bool
 	showLogs      bool
 	liveLogs      bool
+	isRoot        bool
 	searchMode    bool
 	searchQuery   string
 	sortMode      sortMode
@@ -92,6 +94,7 @@ func NewModel() Model {
 		lastErr:      err,
 		styles:       styles,
 		logFormatter: newLogFormatter(styles),
+		isRoot:       os.Geteuid() == 0,
 	}
 }
 
@@ -320,14 +323,26 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.loading = true
 			return m, m.loadServicesCmd()
 		case "l":
+			if cmd, blocked := m.guardRoot(actionToggleLoad); blocked {
+				return m, cmd
+			}
 			return m, m.performActionCmd(actionToggleLoad)
 		case "e":
+			if cmd, blocked := m.guardRoot(actionToggleEnable); blocked {
+				return m, cmd
+			}
 			return m, m.performActionCmd(actionToggleEnable)
 		case "R":
+			if cmd, blocked := m.guardRoot(actionRestart); blocked {
+				return m, cmd
+			}
 			return m, m.performActionCmd(actionRestart)
 		case "o":
 			return m, m.openEditorCmd()
 		case "d":
+			if cmd, blocked := m.guardRoot(actionDeletePlist); blocked {
+				return m, cmd
+			}
 			service, ok := m.selectedService()
 			if !ok {
 				return m, nil
@@ -540,6 +555,7 @@ func (m Model) renderDetailsPane(height int) string {
 		fmt.Sprintf("Label     : %s", s.Label),
 		fmt.Sprintf("Type      : %s", s.Type),
 		fmt.Sprintf("Source    : %s", source),
+		fmt.Sprintf("Privileges: %s", m.privilegeLabel()),
 		fmt.Sprintf("Status    : %s %s", m.styles.statusCell(s.Status), s.Status),
 		fmt.Sprintf("PID       : %s", pid),
 		fmt.Sprintf("Last exit : %s", exit),
@@ -625,7 +641,7 @@ func (m Model) renderFooter() string {
 		searchState = "SEARCH active (enter apply, esc clear)"
 	}
 
-	line1 := fmt.Sprintf("Tab:%s  Items:%d  Sort:%s  Refresh:%s  fmt:%s  %s  %s", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, action, searchState)
+	line1 := fmt.Sprintf("Tab:%s  Items:%d  Sort:%s  Refresh:%s  fmt:%s  root:%t  %s  %s", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, m.isRoot, action, searchState)
 	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh  %s logs  %s live  %s open  %s delete  %s help  %s quit",
 		m.styles.actionKey.Render("j/k"),
 		m.styles.actionKey.Render("tab/shift+tab"),
@@ -693,6 +709,35 @@ func statusRank(s launchd.ServiceStatus) int {
 	default:
 		return 5
 	}
+}
+
+func (m Model) privilegeLabel() string {
+	if m.isRoot {
+		return "root"
+	}
+	return "user"
+}
+
+func (m Model) guardRoot(action serviceAction) (tea.Cmd, bool) {
+	service, ok := m.selectedService()
+	if !ok {
+		return nil, false
+	}
+
+	requiresRoot := service.Type == launchd.ServiceTypeDaemon
+	if action == actionDeletePlist && service.Type == launchd.ServiceTypeAgent {
+		return nil, false
+	}
+	if !requiresRoot || m.isRoot {
+		return nil, false
+	}
+
+	m.modalVisible = true
+	m.modalIsError = true
+	m.confirmDelete = false
+	m.modalTitle = "Root required"
+	m.modalMessage = "This action requires root privileges (sudo) for LaunchDaemons.\nRun the app with sudo and try again."
+	return nil, true
 }
 
 func (m Model) computeLastRun(service launchd.Service) (string, string) {

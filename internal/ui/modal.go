@@ -47,7 +47,7 @@ func conciseActionError(err error) string {
 func (m Model) decorateModalText(text string) string {
 	out := text
 	keywords := []string{
-		"failed", "error", "Input/output error", "No such process", "disabled", "Disabled=true/false", "launchctl",
+		"failed", "error", "Input/output error", "No such process", "disabled", "Disabled=true/false", "launchctl", "root", "sudo",
 	}
 	actions := []string{"load", "unload", "enable", "disable", "restart", "r", "e", "l", "R", "y", "n"}
 
