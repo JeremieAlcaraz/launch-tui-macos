@@ -41,4 +41,4 @@ go run ./cmd/launch-tui-macos
 
 ## License
 
-MIT
+This project is licensed under the [MIT License](./LICENSE).
