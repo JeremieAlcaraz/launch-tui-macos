@@ -2,19 +2,33 @@
 
 A Terminal User Interface to manage macOS LaunchAgents and LaunchDaemons, built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lipgloss](https://github.com/charmbracelet/lipgloss).
 
-## Overview
+I built this because I was tired of hunting through folders and `launchctl` output just to know what was running, what was broken, and which plist belonged to what. I wanted a fast, visual, opinionated TUI that shows the important services first and lets me act on them immediately.
 
-macOS uses `launchd` to manage system and user services via plist files. This TUI provides an interactive way to:
+## Demo
 
-- List, inspect, enable/disable, load/unload agents and daemons
-- View plist configuration and service status
-- Manage services without memorizing `launchctl` commands
+![Demo](docs/demo.gif)
 
-## Tech Stack
+## Stack
 
 - **Language:** Go
 - **TUI Framework:** [Bubble Tea](https://github.com/charmbracelet/bubbletea) (Elm-style architecture)
 - **Styling:** [Lipgloss](https://github.com/charmbracelet/lipgloss)
+
+## Installation
+
+_TODO_
+
+## Features
+
+- List all LaunchAgents and LaunchDaemons across the system
+- Operational sorting (errors first, then running, loaded, etc.)
+- Fuzzy search (`/`) with instant filtering
+- Split-pane TUI with tabs (Agents | Daemons | Details)
+- Service actions: load/unload, enable/disable, restart
+- Open plist in `$EDITOR`
+- Delete plist (move to Trash with confirmation)
+- Logs preview (stdout/stderr) + opt-in live mode
+- Status legend and help screen
 
 ## Status
 
@@ -60,9 +74,15 @@ go run ./cmd/launch-tui-macos
 
 - `j`/`k` or `↑`/`↓`: move in list
 - `tab` / `shift+tab`: switch tabs
+- `s`: toggle sorting mode
+- `/`: fuzzy search
 - `l`: load/unload selected service
 - `e`: enable/disable selected service
 - `R`: restart selected service
+- `o`: open plist in `$EDITOR`
+- `d`: delete plist (move to Trash)
+- `v`: toggle logs preview
+- `L`: toggle live logs
 - `r`: refresh statuses
 - `?`: open help + legend
 - `q`: quit
