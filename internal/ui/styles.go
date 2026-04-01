@@ -23,6 +23,8 @@ type uiStyles struct {
 	modalError  lipgloss.Style
 	modalTitle  lipgloss.Style
 	modalBody   lipgloss.Style
+	keyword     lipgloss.Style
+	actionKey   lipgloss.Style
 	status      map[launchd.ServiceStatus]lipgloss.Style
 }
 
@@ -61,6 +63,8 @@ func defaultStyles() uiStyles {
 			Padding(1, 2),
 		modalTitle: lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéLavender)).Bold(true),
 		modalBody:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéText)),
+		keyword:    lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
+		actionKey:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéMauve)).Bold(true),
 		status: map[launchd.ServiceStatus]lipgloss.Style{
 			launchd.StatusRunning:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéGreen)).Bold(true),
 			launchd.StatusLoaded:   lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
