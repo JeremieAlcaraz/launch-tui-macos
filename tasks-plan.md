@@ -62,7 +62,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./... && manuel: vérifier couleurs/légende dans TUI
   Commit: feat(ui): apply catppuccin frappe theme and status legend
 
-- [ ] T08 Implémenter actions launchctl (load/unload/enable/disable/restart)
+- [x] T08 Implémenter actions launchctl (load/unload/enable/disable/restart)
   Depends on: T05, T06
   Changes: internal/launchd/actions.go, internal/ui/actions.go
   Benefits: valeur opérationnelle directe (gestion de services sans terminal brut)
