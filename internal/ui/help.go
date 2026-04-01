@@ -28,6 +28,8 @@ func renderHelpPane(styles uiStyles) string {
 		"  R: restart",
 		"  v: toggle logs preview",
 		"  L: toggle live logs (when preview is open)",
+		"  o: open plist in $EDITOR",
+		"  d: delete plist (move to Trash)",
 		"  ?: toggle help",
 		"  q: quit",
 		"",

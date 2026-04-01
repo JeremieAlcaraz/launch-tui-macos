@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -20,30 +21,36 @@ type plistLogNode struct {
 }
 
 func ReadLogPaths(plistPath string) (LogPaths, error) {
-	raw, err := os.ReadFile(plistPath)
+	root, err := readPlistNode(plistPath)
 	if err != nil {
 		return LogPaths{}, err
 	}
 
-	var root plistLogNode
-	if err := xml.Unmarshal(raw, &root); err != nil {
-		return LogPaths{}, err
+	return LogPaths{
+		Stdout: findStringForKey(root, "StandardOutPath"),
+		Stderr: findStringForKey(root, "StandardErrorPath"),
+	}, nil
+}
+
+func ReadProgramArguments(plistPath string) ([]string, error) {
+	root, err := readPlistNode(plistPath)
+	if err != nil {
+		return nil, err
 	}
 
-	flat := flattenPlistStrings(root)
-	paths := LogPaths{}
-	for i := 0; i < len(flat)-1; i++ {
-		key := flat[i]
-		val := strings.TrimSpace(flat[i+1])
-		switch key {
-		case "StandardOutPath":
-			paths.Stdout = val
-		case "StandardErrorPath":
-			paths.Stderr = val
+	return findArrayForKey(root, "ProgramArguments"), nil
+}
+
+func InferSourceFromArgs(args []string) string {
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "/") {
+			if strings.HasPrefix(arg, "/bin/") || strings.HasPrefix(arg, "/usr/") || strings.HasPrefix(arg, "/System/") {
+				continue
+			}
+			return filepath.Dir(arg)
 		}
 	}
-
-	return paths, nil
+	return ""
 }
 
 func TailLines(path string, n int) ([]string, error) {
@@ -70,20 +77,76 @@ func TailLines(path string, n int) ([]string, error) {
 	return lines[len(lines)-n:], nil
 }
 
-func flattenPlistStrings(root plistLogNode) []string {
-	out := make([]string, 0, 16)
-	var walk func(plistLogNode)
-	walk = func(cur plistLogNode) {
-		if cur.XMLName.Local == "key" || cur.XMLName.Local == "string" {
-			v := strings.TrimSpace(cur.Content)
-			if v != "" {
-				out = append(out, v)
+func readPlistNode(plistPath string) (plistLogNode, error) {
+	raw, err := os.ReadFile(plistPath)
+	if err != nil {
+		return plistLogNode{}, err
+	}
+
+	var root plistLogNode
+	if err := xml.Unmarshal(raw, &root); err != nil {
+		return plistLogNode{}, err
+	}
+	return root, nil
+}
+
+func findStringForKey(root plistLogNode, key string) string {
+	var walk func(plistLogNode) string
+	walk = func(node plistLogNode) string {
+		if node.XMLName.Local == "dict" {
+			for i := 0; i < len(node.Nodes)-1; i++ {
+				if node.Nodes[i].XMLName.Local == "key" && strings.TrimSpace(node.Nodes[i].Content) == key {
+					next := node.Nodes[i+1]
+					if next.XMLName.Local == "string" {
+						return strings.TrimSpace(next.Content)
+					}
+				}
 			}
 		}
-		for _, ch := range cur.Nodes {
-			walk(ch)
+		for _, ch := range node.Nodes {
+			if val := walk(ch); val != "" {
+				return val
+			}
 		}
+		return ""
 	}
-	walk(root)
+	return walk(root)
+}
+
+func findArrayForKey(root plistLogNode, key string) []string {
+	var walk func(plistLogNode) []string
+	walk = func(node plistLogNode) []string {
+		if node.XMLName.Local == "dict" {
+			for i := 0; i < len(node.Nodes)-1; i++ {
+				if node.Nodes[i].XMLName.Local == "key" && strings.TrimSpace(node.Nodes[i].Content) == key {
+					next := node.Nodes[i+1]
+					if next.XMLName.Local == "array" {
+						return collectStringNodes(next)
+					}
+				}
+			}
+		}
+		for _, ch := range node.Nodes {
+			if vals := walk(ch); len(vals) > 0 {
+				return vals
+			}
+		}
+		return nil
+	}
+	return walk(root)
+}
+
+func collectStringNodes(node plistLogNode) []string {
+	out := make([]string, 0, 8)
+	for _, ch := range node.Nodes {
+		if ch.XMLName.Local == "string" {
+			val := strings.TrimSpace(ch.Content)
+			if val != "" {
+				out = append(out, val)
+			}
+			continue
+		}
+		out = append(out, collectStringNodes(ch)...)
+	}
 	return out
 }

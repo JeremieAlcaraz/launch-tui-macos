@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -71,5 +72,24 @@ func (m Model) performActionCmd(action serviceAction) tea.Cmd {
 			return actionResultMsg{err: fmt.Errorf("%s %s failed: %w", msg, service.Label, err)}
 		}
 		return actionResultMsg{message: fmt.Sprintf("%s %s: ok", msg, service.Label)}
+	}
+}
+
+func (m Model) deletePlist(ctx context.Context, service launchd.Service) error {
+	_ = m.actions.Disable(ctx, service)
+	if err := m.actions.Unload(ctx, service); err != nil {
+		if !strings.Contains(strings.ToLower(err.Error()), "no such process") {
+			return err
+		}
+	}
+	return launchd.MovePlistToTrash(service)
+}
+
+func (m Model) deletePlistCmd(service launchd.Service) tea.Cmd {
+	return func() tea.Msg {
+		if err := m.deletePlist(context.Background(), service); err != nil {
+			return actionResultMsg{err: fmt.Errorf("Delete %s failed: %w", service.Label, err)}
+		}
+		return actionResultMsg{message: fmt.Sprintf("Deleted %s: ok", service.Label)}
 	}
 }
