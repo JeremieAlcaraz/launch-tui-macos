@@ -35,9 +35,13 @@ type Model struct {
 	searchMode  bool
 	searchQuery string
 	services    []launchd.Service
-	lastErr     error
-	lastAction  string
-	lastRefresh time.Time
+	lastErr      error
+	lastAction   string
+	modalVisible bool
+	modalIsError bool
+	modalTitle   string
+	modalMessage string
+	lastRefresh  time.Time
 	catalog     *launchd.Catalog
 	actions     launchd.ActionManager
 	styles      uiStyles
@@ -89,7 +93,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case actionResultMsg:
 		if msg.err != nil {
-			m.lastAction = m.styles.error.Render(shorten(msg.err.Error(), 120))
+			m.lastAction = m.styles.error.Render("action failed")
+			m.modalVisible = true
+			m.modalIsError = true
+			m.modalTitle = "Action failed"
+			m.modalMessage = conciseActionError(msg.err)
 			return m, nil
 		}
 		m.lastAction = msg.message
@@ -97,6 +105,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.loadServicesCmd()
 
 	case tea.KeyMsg:
+		if m.modalVisible {
+			switch msg.String() {
+			case "enter", "esc":
+				m.modalVisible = false
+				return m, nil
+			}
+		}
 		if m.searchMode {
 			switch msg.String() {
 			case "esc":
@@ -196,7 +211,11 @@ func (m Model) View() string {
 	body := renderSplit(left, right, leftWidth, m.width, bodyHeight, m.styles)
 	footer := m.styles.footer.Width(m.width).Render(m.renderFooter())
 
-	return m.styles.app.Render(strings.Join([]string{header, body, footer}, "\n"))
+	base := m.styles.app.Render(strings.Join([]string{header, body, footer}, "\n"))
+	if m.modalVisible {
+		return m.renderModal()
+	}
+	return base
 }
 
 func (m Model) currentServices() []launchd.Service {
