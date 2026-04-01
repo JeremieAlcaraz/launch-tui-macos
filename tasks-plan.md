@@ -34,7 +34,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./internal/launchd -run Discovery
   Commit: feat(launchd): discover services from standard macOS paths
 
-- [ ] T04 Implémenter l’adapter launchctl pour état runtime (list/print)
+- [x] T04 Implémenter l’adapter launchctl pour état runtime (list/print)
   Depends on: T02
   Changes: internal/launchd/launchctl.go, internal/launchd/launchctl_test.go
   Benefits: statut réel (running/loaded/unloaded), pid et erreurs exploitables
