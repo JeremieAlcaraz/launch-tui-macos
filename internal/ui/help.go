@@ -20,12 +20,16 @@ func renderHelpPane(styles uiStyles) string {
 		"Navigation:",
 		"  j/k or ↑/↓: bouger dans la liste",
 		"  tab / shift+tab: changer d'onglet",
+		"  /: fuzzy search",
 		"  r: refresh",
 		"  l: load/unload",
 		"  e: enable/disable",
 		"  R: restart",
 		"  ?: toggle aide",
 		"  q: quitter",
+		"",
+		"Search mode:",
+		"  type to filter, enter to keep, esc to clear",
 	}
 	return strings.Join(lines, "\n")
 }

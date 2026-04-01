@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"launch-tui-macos/internal/launchd"
+	"launch-tui-macos/internal/search"
 )
 
 const (
@@ -31,6 +32,8 @@ type Model struct {
 	selected    int
 	loading     bool
 	showHelp    bool
+	searchMode  bool
+	searchQuery string
 	services    []launchd.Service
 	lastErr     error
 	lastAction  string
@@ -96,6 +99,34 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.loadServicesCmd()
 
 	case tea.KeyMsg:
+		if m.searchMode {
+			switch msg.String() {
+			case "esc":
+				m.searchMode = false
+				m.searchQuery = ""
+				m.ensureSelectedInRange()
+				return m, nil
+			case "enter":
+				m.searchMode = false
+				m.ensureSelectedInRange()
+				return m, nil
+			case "backspace":
+				if len(m.searchQuery) > 0 {
+					runes := []rune(m.searchQuery)
+					m.searchQuery = string(runes[:len(runes)-1])
+					m.selected = 0
+				}
+				m.ensureSelectedInRange()
+				return m, nil
+			}
+			if len(msg.Runes) > 0 {
+				m.searchQuery += string(msg.Runes)
+				m.selected = 0
+				m.ensureSelectedInRange()
+				return m, nil
+			}
+		}
+
 		switch msg.String() {
 		case "ctrl+c", "q":
 			return m, tea.Quit
@@ -134,6 +165,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.performActionCmd(actionToggleEnable)
 		case "R":
 			return m, m.performActionCmd(actionRestart)
+		case "/":
+			m.searchMode = true
+			m.searchQuery = ""
+			m.selected = 0
+			return m, nil
 		case "?":
 			m.showHelp = !m.showHelp
 			return m, nil
@@ -168,18 +204,22 @@ func (m Model) View() string {
 func (m Model) currentServices() []launchd.Service {
 	out := make([]launchd.Service, 0, len(m.services))
 	for _, s := range m.services {
+		matchesTab := false
 		switch m.activeTab {
 		case tabAgents:
-			if s.Type == launchd.ServiceTypeAgent {
-				out = append(out, s)
-			}
+			matchesTab = s.Type == launchd.ServiceTypeAgent
 		case tabDaemons:
-			if s.Type == launchd.ServiceTypeDaemon {
-				out = append(out, s)
-			}
+			matchesTab = s.Type == launchd.ServiceTypeDaemon
 		default:
-			out = append(out, s)
+			matchesTab = true
 		}
+		if !matchesTab {
+			continue
+		}
+		if m.searchQuery != "" && !search.MatchFuzzy(m.searchQuery, s.Label) {
+			continue
+		}
+		out = append(out, s)
 	}
 	return out
 }
@@ -212,7 +252,13 @@ func (m Model) renderListPane(height int) string {
 		return title + "\n\n" + m.styles.muted.Render("Aucun service trouvé")
 	}
 
-	lines := []string{title, ""}
+	lines := []string{title}
+	if m.searchMode {
+		lines = append(lines, m.styles.paneTitle.Render("/"+m.searchQuery+"_") )
+	} else if m.searchQuery != "" {
+		lines = append(lines, m.styles.muted.Render("filter: /"+m.searchQuery))
+	}
+	lines = append(lines, "")
 	visible := max(1, height-3)
 	start := max(0, m.selected-visible+1)
 	end := min(len(services), start+visible)
@@ -286,7 +332,13 @@ func (m Model) renderFooter() string {
 	if action == "" {
 		action = "ready"
 	}
-	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action)
+	searchHint := ""
+	if m.searchMode {
+		searchHint = " | SEARCH: type, enter=apply, esc=clear"
+	} else {
+		searchHint = " | /:search"
+	}
+	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
 }
 
 func truncate(s string, maxLen int) string {
