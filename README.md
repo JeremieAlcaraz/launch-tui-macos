@@ -16,6 +16,18 @@ I built this because I was tired of hunting through folders and `launchctl` outp
 
 ## Installation
 
+### Go install
+
+```bash
+go install github.com/jeremiealcaraz/launch-tui-macos@latest
+```
+
+### Homebrew
+
+_TODO_
+
+### GitHub Releases
+
 _TODO_
 
 ## Features
