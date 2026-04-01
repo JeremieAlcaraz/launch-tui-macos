@@ -1,0 +1,42 @@
+project_name: launch-tui-macos
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: launch-tui-macos
+    main: ./cmd/launch-tui-macos
+    binary: launch-tui-macos
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    format: tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^chore:"
+
+brews:
+  - name: launch-tui-macos
+    repository:
+      owner: jeremiealcaraz
+      name: homebrew-tap
+    folder: Formula
+    homepage: "https://github.com/jeremiealcaraz/launch-tui-macos"
+    description: "TUI to manage macOS LaunchAgents and LaunchDaemons"
+    license: "MIT"
