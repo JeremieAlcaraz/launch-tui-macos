@@ -553,18 +553,35 @@ func (m Model) renderFooter() string {
 	if action == "" {
 		action = "ready"
 	}
-	searchHint := ""
-	if m.searchMode {
-		searchHint = " | SEARCH: type, enter=apply, esc=clear"
-	} else {
-		searchHint = " | /:search"
-	}
 	formatter := "go"
 	if m.logFormatter != nil {
 		formatter = m.logFormatter.Name()
 	}
-	footer := fmt.Sprintf("Tab:%s | Items:%d | Sort:%s | Refresh:%s | fmt:%s | %s%s | j/k:move tab/shift+tab:tabs s:sort l:load e:enable R:restart r:reload v:logs L:live ?:help q:quit", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, action, searchHint)
-	return shorten(footer, 220)
+
+	searchState := "search:/"
+	if m.searchMode {
+		searchState = "SEARCH active (enter apply, esc clear)"
+	}
+
+	line1 := fmt.Sprintf("Tab:%s  Items:%d  Sort:%s  Refresh:%s  fmt:%s  %s  %s", m.tabs[m.activeTab], count, m.sortMode, stamp, formatter, action, searchState)
+	line2 := fmt.Sprintf("%s move  %s tabs  %s sort  %s load  %s enable  %s restart  %s refresh  %s logs  %s live  %s help  %s quit",
+		m.styles.actionKey.Render("j/k"),
+		m.styles.actionKey.Render("tab/shift+tab"),
+		m.styles.actionKey.Render("s"),
+		m.styles.actionKey.Render("l"),
+		m.styles.actionKey.Render("e"),
+		m.styles.actionKey.Render("R"),
+		m.styles.actionKey.Render("r"),
+		m.styles.actionKey.Render("v"),
+		m.styles.actionKey.Render("L"),
+		m.styles.actionKey.Render("?"),
+		m.styles.actionKey.Render("q"),
+	)
+
+	maxWidth := max(40, m.width-4)
+	line1 = truncate(line1, maxWidth)
+	line2 = truncate(line2, maxWidth)
+	return line1 + "\n" + line2
 }
 
 func shorten(s string, maxLen int) string {
