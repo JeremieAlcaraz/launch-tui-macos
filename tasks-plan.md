@@ -41,7 +41,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./internal/launchd -run Launchctl
   Commit: feat(launchd): add launchctl adapter for runtime status
 
-- [ ] T05 Assembler le service catalogue + refresh pour la UI
+- [x] T05 Assembler le service catalogue + refresh pour la UI
   Depends on: T03, T04
   Changes: internal/launchd/catalog.go, internal/launchd/catalog_test.go
   Benefits: point d’entrée unique ListServices/Refresh pour toute l’app
