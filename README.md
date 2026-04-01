@@ -20,6 +20,25 @@ macOS uses `launchd` to manage system and user services via plist files. This TU
 
 🚧 Specification in progress — see [SPEC.md](./SPEC.md)
 
+## Project Structure
+
+```text
+cmd/launch-tui-macos/     # app entrypoint
+internal/app/             # bootstrap Bubble Tea program
+internal/ui/              # Bubble Tea model/update/view
+internal/launchd/         # launchd domain models + integrations
+internal/favorites/       # favorites persistence
+internal/search/          # fuzzy search helpers
+internal/theme/           # Catppuccin Frappé tokens
+```
+
+## Run (scaffold)
+
+```bash
+go mod tidy
+go run ./cmd/launch-tui-macos
+```
+
 ## License
 
 MIT

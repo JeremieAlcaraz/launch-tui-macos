@@ -1,0 +1,18 @@
+# Binaries
+bin/
+dist/
+*.exe
+*.out
+
+# Go
+*.test
+*.prof
+coverage.out
+
+# IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Local runtime files
+*.log
