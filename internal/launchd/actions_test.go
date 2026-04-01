@@ -43,7 +43,7 @@ func TestActionsLoadUnloadEnableDisable(t *testing.T) {
 
 	want := [][]string{
 		{"bootstrap", domain, "/tmp/com.example.agent.plist"},
-		{"bootout", domain + "/com.example.agent"},
+		{"bootout", domain, "/tmp/com.example.agent.plist"},
 		{"enable", domain + "/com.example.agent"},
 		{"disable", domain + "/com.example.agent"},
 	}
@@ -62,7 +62,7 @@ func TestActionsRestart(t *testing.T) {
 	}
 
 	want := [][]string{
-		{"bootout", "system/com.example.daemon"},
+		{"bootout", "system", "/Library/LaunchDaemons/com.example.daemon.plist"},
 		{"bootstrap", "system", "/Library/LaunchDaemons/com.example.daemon.plist"},
 	}
 	if !reflect.DeepEqual(r.calls, want) {

@@ -89,11 +89,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case actionResultMsg:
 		if msg.err != nil {
-			m.lastErr = msg.err
-			m.lastAction = m.styles.error.Render(msg.err.Error())
+			m.lastAction = m.styles.error.Render(shorten(msg.err.Error(), 120))
 			return m, nil
 		}
-		m.lastErr = nil
 		m.lastAction = msg.message
 		m.loading = true
 		return m, m.loadServicesCmd()
@@ -338,7 +336,18 @@ func (m Model) renderFooter() string {
 	} else {
 		searchHint = " | /:search"
 	}
-	return fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
+	footer := fmt.Sprintf("Tab:%s | Items:%d | Refresh:%s | %s%s | j/k:move tab/shift+tab:tabs l:load e:enable R:restart r:reload ?:help q:quit", m.tabs[m.activeTab], count, stamp, action, searchHint)
+	return shorten(footer, 220)
+}
+
+func shorten(s string, maxLen int) string {
+	if lipgloss.Width(s) <= maxLen {
+		return s
+	}
+	if maxLen <= 1 {
+		return "…"
+	}
+	return truncate(s, maxLen)
 }
 
 func truncate(s string, maxLen int) string {

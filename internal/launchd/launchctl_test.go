@@ -76,3 +76,16 @@ invalid line
 		t.Fatalf("unexpected second entry values: %+v", entries[1])
 	}
 }
+
+func TestParsePrintDisabledOutput(t *testing.T) {
+	m := parsePrintDisabledOutput(`disabled services = {
+		"com.test.disabled" => disabled
+		"com.test.enabled" => enabled
+	}`)
+	if !m["com.test.disabled"] {
+		t.Fatalf("expected com.test.disabled to be true")
+	}
+	if m["com.test.enabled"] {
+		t.Fatalf("expected com.test.enabled to be false")
+	}
+}

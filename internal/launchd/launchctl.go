@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -46,9 +47,11 @@ func (a LaunchctlAdapter) ApplyRuntimeStatus(ctx context.Context, services []Ser
 		indexed[e.Label] = e
 	}
 
+	disabled := a.fetchDisabledMap(ctx)
 	result := make([]Service, 0, len(services))
 	for _, s := range services {
 		next := s
+		next.Disabled = disabled[s.Label]
 		if e, ok := indexed[s.Label]; ok {
 			next.PID = e.PID
 			next.LastExit = e.LastExit
@@ -115,4 +118,40 @@ func parseLaunchctlInt(raw string) *int {
 		return nil
 	}
 	return &v
+}
+
+func (a LaunchctlAdapter) fetchDisabledMap(ctx context.Context) map[string]bool {
+	result := map[string]bool{}
+	domains := []string{fmt.Sprintf("gui/%d", os.Getuid()), fmt.Sprintf("user/%d", os.Getuid())}
+	for _, domain := range domains {
+		out, err := a.runner.Run(ctx, "launchctl", "print-disabled", domain)
+		if err != nil {
+			continue
+		}
+		for label, disabled := range parsePrintDisabledOutput(string(out)) {
+			if disabled {
+				result[label] = true
+			}
+		}
+	}
+	return result
+}
+
+func parsePrintDisabledOutput(raw string) map[string]bool {
+	out := map[string]bool{}
+	lines := strings.Split(raw, "\n")
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if !strings.Contains(line, "=>") {
+			continue
+		}
+		parts := strings.SplitN(line, "=>", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		label := strings.Trim(parts[0], "\t \"")
+		state := strings.TrimSpace(parts[1])
+		out[label] = strings.HasPrefix(state, "disabled")
+	}
+	return out
 }
