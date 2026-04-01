@@ -49,7 +49,7 @@ func (m Model) decorateModalText(text string) string {
 	keywords := []string{
 		"failed", "error", "Input/output error", "No such process", "disabled", "Disabled=true/false", "launchctl",
 	}
-	actions := []string{"load", "unload", "enable", "disable", "restart", "r", "e", "l", "R"}
+	actions := []string{"load", "unload", "enable", "disable", "restart", "r", "e", "l", "R", "y", "n"}
 
 	for _, k := range keywords {
 		out = strings.ReplaceAll(out, k, m.styles.keyword.Render(k))

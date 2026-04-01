@@ -336,7 +336,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.modalIsError = false
 			m.confirmDelete = true
 			m.deleteTarget = service
-			m.modalTitle = "Move plist to Trash?"
+			m.modalTitle = "Confirm delete"
 			m.modalMessage = fmt.Sprintf("%s\n\nThis will unload + disable the service and move its plist to ~/.Trash.\nPress y to confirm, n to cancel.", service.Label)
 			return m, nil
 		case "/":
