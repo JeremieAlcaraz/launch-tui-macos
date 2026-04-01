@@ -58,19 +58,22 @@ type Model struct {
 	logsLoadedAt  time.Time
 	catalog     *launchd.Catalog
 	actions     launchd.ActionManager
-	styles      uiStyles
+	styles       uiStyles
+	logFormatter logFormatter
 }
 
 func NewModel() Model {
 	catalog, err := launchd.NewSystemCatalog()
+	styles := defaultStyles()
 	return Model{
-		tabs:      []string{"Agents", "Daemons", "Details"},
-		activeTab: tabAgents,
-		loading:   true,
-		catalog:   catalog,
-		actions:   launchd.NewActionManager(),
-		lastErr:   err,
-		styles:    defaultStyles(),
+		tabs:         []string{"Agents", "Daemons", "Details"},
+		activeTab:    tabAgents,
+		loading:      true,
+		catalog:      catalog,
+		actions:      launchd.NewActionManager(),
+		lastErr:      err,
+		styles:       styles,
+		logFormatter: newLogFormatter(styles),
 	}
 }
 
@@ -456,7 +459,7 @@ func (m Model) renderDetailsPane(height int) string {
 		}
 		lines = append(lines,
 			"",
-			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s)", live, stamp)),
+			m.styles.paneTitle.Render(fmt.Sprintf("Logs preview (last 10 lines, live:%s, updated:%s, formatter:%s)", live, stamp, m.logFormatter.Name())),
 		)
 		if m.logsErr != "" {
 			lines = append(lines, m.styles.error.Render("log error: "+m.logsErr))
@@ -466,7 +469,8 @@ func (m Model) renderDetailsPane(height int) string {
 			lines = append(lines, m.styles.muted.Render("  (empty)"))
 		} else {
 			for _, line := range m.stdoutPreview {
-				lines = append(lines, "  "+truncate(line, 90))
+				formatted := m.logFormatter.Format(truncate(line, 90), "stdout")
+				lines = append(lines, "  "+formatted)
 			}
 		}
 		lines = append(lines, m.styles.muted.Render("stderr:"))
@@ -474,7 +478,8 @@ func (m Model) renderDetailsPane(height int) string {
 			lines = append(lines, m.styles.muted.Render("  (empty)"))
 		} else {
 			for _, line := range m.stderrPreview {
-				lines = append(lines, "  "+truncate(line, 90))
+				formatted := m.logFormatter.Format(truncate(line, 90), "stderr")
+				lines = append(lines, "  "+formatted)
 			}
 		}
 	} else {

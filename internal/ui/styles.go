@@ -25,6 +25,10 @@ type uiStyles struct {
 	modalBody   lipgloss.Style
 	keyword     lipgloss.Style
 	actionKey   lipgloss.Style
+	logInfo     lipgloss.Style
+	logWarn     lipgloss.Style
+	logError    lipgloss.Style
+	logDebug    lipgloss.Style
 	status      map[launchd.ServiceStatus]lipgloss.Style
 }
 
@@ -65,6 +69,10 @@ func defaultStyles() uiStyles {
 		modalBody:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéText)),
 		keyword:    lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
 		actionKey:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéMauve)).Bold(true),
+		logInfo:    lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéSky)),
+		logWarn:    lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
+		logError:   lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéRed)).Bold(true),
+		logDebug:   lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéLavender)),
 		status: map[launchd.ServiceStatus]lipgloss.Style{
 			launchd.StatusRunning:  lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéGreen)).Bold(true),
 			launchd.StatusLoaded:   lipgloss.NewStyle().Foreground(lipgloss.Color(theme.FrappéYellow)).Bold(true),
