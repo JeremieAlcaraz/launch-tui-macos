@@ -27,7 +27,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./... (unit tests sur mapping de statut)
   Commit: feat(launchd): define domain models and normalized statuses
 
-- [ ] T03 Implémenter la découverte plist (3 répertoires système)
+- [x] T03 Implémenter la découverte plist (3 répertoires système)
   Depends on: T02
   Changes: internal/launchd/discovery.go, internal/launchd/discovery_test.go
   Benefits: inventaire complet agents+daemons, fondation des vues tabs
