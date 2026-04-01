@@ -55,7 +55,7 @@ Livrer une V1 utilisable d’une TUI Go (Bubble Tea + Lipgloss) pour gérer les 
   Tests: go test ./... && go run ./cmd/launch-tui-macos
   Commit: feat(ui): implement tabs and split-pane shell layout
 
-- [ ] T07 Intégrer thème Catppuccin Frappé + légende statuts emoji
+- [x] T07 Intégrer thème Catppuccin Frappé + légende statuts emoji
   Depends on: T06
   Changes: internal/theme/catppuccin.go, internal/ui/styles.go, internal/ui/help.go
   Benefits: lisibilité immédiate et UX cohérente avec préférence visuelle
