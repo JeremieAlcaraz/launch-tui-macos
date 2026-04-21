@@ -1,6 +1,6 @@
 # launch-tui-macos
 
-A Terminal User Interface to manage macOS LaunchAgents and LaunchDaemons, built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [Lipgloss](https://github.com/charmbracelet/lipgloss).
+TUI Go pour visualiser et piloter les LaunchAgents et LaunchDaemons macOS avec actions directes.
 
 I built this because I was tired of hunting through folders and `launchctl` output just to know what was running, what was broken, and which plist belonged to what. I wanted a fast, visual, opinionated TUI that shows the important services first and lets me act on them immediately.
 
