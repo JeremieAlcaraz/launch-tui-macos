@@ -1,6 +1,6 @@
 # launch-tui-macos
 
-TUI Go pour visualiser et piloter les LaunchAgents et LaunchDaemons macOS avec actions directes.
+A Go terminal UI to see and control macOS LaunchAgents and LaunchDaemons, with direct actions.
 
 I built this because I was tired of hunting through folders and `launchctl` output just to know what was running, what was broken, and which plist belonged to what. I wanted a fast, visual, opinionated TUI that shows the important services first and lets me act on them immediately.
 
